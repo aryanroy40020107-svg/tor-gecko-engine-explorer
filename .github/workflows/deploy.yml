@@ -20,8 +20,13 @@ jobs:
       - name: Sparse-checkout Mozilla Gecko Core Milestones (ESR68 -> ESR91 -> Latest)
         run: |
           mkdir -p /tmp/repos
-          GECKO_REPO="https://github.com"
-          TB_REPO="https://torproject.org"
+          GECKO_HOST="github.com"
+          GECKO_PATH="mozilla/gecko-dev.git"
+          GECKO_REPO="https://${GECKO_HOST}/${GECKO_PATH}"
+
+          TB_HOST="gitlab.torproject.org"
+          TB_PATH="tpo/applications/tor-browser.git"
+          TB_REPO="https://${TB_HOST}/${TB_PATH}"
 
           T68=$(git ls-remote --tags --refs "$GECKO_REPO" 'refs/tags/FIREFOX_68_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
           T91=$(git ls-remote --tags --refs "$GECKO_REPO" 'refs/tags/FIREFOX_91_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
