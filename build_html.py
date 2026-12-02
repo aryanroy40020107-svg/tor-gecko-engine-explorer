@@ -100,7 +100,7 @@ def index_version(files: dict):
     tooltips = {}
     for path, text in files.items():
         for idx, line in enumerate(text.splitlines(), 1):
-            for rx in (MACRO_DEF_RE, C_FUNC_RE, RS_DEF_RE, TYPE_DEF_RE):
+            for rx in (MACRO_DEF_RE, CPP_FUNC_RE, RS_DEF_RE, TYPE_DEF_RE):
                 m = rx.match(line)
                 if m and m.group(1) not in IGNORE_WORDS:
                     sym = m.group(1)
