@@ -20,15 +20,17 @@ jobs:
       - name: Sparse-checkout Mozilla Gecko Core Milestones (ESR68 -> ESR91 -> Latest)
         run: |
           mkdir -p /tmp/repos
-          T68=$(git ls-remote --tags --refs https://github.com 'refs/tags/FIREFOX_68_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
-          T91=$(git ls-remote --tags --refs https://github.com 'refs/tags/FIREFOX_91_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
+          GECKO_REPO="https://github.com"
+          TB_REPO="https://torproject.org"
+
+          T68=$(git ls-remote --tags --refs "$GECKO_REPO" 'refs/tags/FIREFOX_68_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
+          T91=$(git ls-remote --tags --refs "$GECKO_REPO" 'refs/tags/FIREFOX_91_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
 
           for PAIR in "$T68:gecko-esr68" "$T91:gecko-esr91"; do
             SRC_TAG="${PAIR%%:*}"
             DST_DIR="${PAIR##*:}"
             if [ -n "$SRC_TAG" ]; then
-              git clone --depth 1 --filter=blob:none --sparse --branch "$SRC_TAG" \
-                https://github.com "/tmp/repos/$DST_DIR"
+              git clone --depth 1 --filter=blob:none --sparse --branch "$SRC_TAG" "$GECKO_REPO" "/tmp/repos/$DST_DIR"
               git -C "/tmp/repos/$DST_DIR" sparse-checkout set \
                 mfbt \
                 xpcom/base \
@@ -43,9 +45,8 @@ jobs:
             fi
           done
 
-          BLATEST=$(git ls-remote --heads https://torproject.org 'refs/heads/tor-browser-1[1-5][0-9].*' | awk -F/ '{print $3}' | sort -V | tail -n 1)
-          git clone --depth 1 --filter=blob:none --sparse --branch "$BLATEST" \
-            https://torproject.org "/tmp/repos/gecko-latest"
+          BLATEST=$(git ls-remote --heads "$TB_REPO" 'refs/heads/tor-browser-1[1-5][0-9].*' | awk -F/ '{print $3}' | sort -V | tail -n 1)
+          git clone --depth 1 --filter=blob:none --sparse --branch "$BLATEST" "$TB_REPO" "/tmp/repos/gecko-latest"
           git -C "/tmp/repos/gecko-latest" sparse-checkout set \
             mfbt \
             xpcom/base \
