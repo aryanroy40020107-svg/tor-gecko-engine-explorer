@@ -1,0 +1,70 @@
+name: Build and Deploy Tor Gecko Core Engine Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout script repository
+        uses: actions/checkout@v4
+
+      - name: Sparse-checkout Mozilla Gecko Core Milestones (ESR68 -> ESR91 -> Latest)
+        run: |
+          mkdir -p /tmp/repos
+          T68=$(git ls-remote --tags --refs https://github.com/mozilla/gecko-dev.git 'refs/tags/FIREFOX_68_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
+          T91=$(git ls-remote --tags --refs https://github.com/mozilla/gecko-dev.git 'refs/tags/FIREFOX_91_*_RELEASE' | awk -F/ '{print $3}' | sort -V | tail -n 1)
+
+          for PAIR in "$T68:gecko-esr68" "$T91:gecko-esr91"; do
+            SRC_TAG="${PAIR%%:*}"
+            DST_DIR="${PAIR##*:}"
+            if [ -n "$SRC_TAG" ]; then
+              git clone --depth 1 --filter=blob:none --sparse --branch "$SRC_TAG" \
+                https://github.com/mozilla/gecko-dev.git "/tmp/repos/$DST_DIR"
+              git -C "/tmp/repos/$DST_DIR" sparse-checkout set \
+                mfbt \
+                xpcom/base \
+                xpcom/threads \
+                xpcom/ds \
+                servo/components/style \
+                layout/style \
+                layout/generic \
+                gfx/webrender_bindings \
+                gfx/wr/webrender/src/renderer \
+                gfx/thebes
+            fi
+          done
+
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://github.com "/tmp/repos/gecko-latest"
+          git -C "/tmp/repos/gecko-latest" sparse-checkout set \
+            mfbt \
+            xpcom/base \
+            xpcom/threads \
+            xpcom/ds \
+            servo/components/style \
+            layout/style \
+            layout/generic \
+            gfx/webrender_bindings \
+            gfx/wr/webrender/src/renderer \
+            gfx/thebes
+
+      - name: Generate Multi-Version Clickable HTML
+        run: |
+          python3 build_html.py /tmp/repos /tmp/site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
